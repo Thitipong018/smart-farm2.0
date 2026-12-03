@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IoT Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --blue:#0075FF; --cyan:#22D3EE; --green:#01B574; --muted:#A0AEC0; --red:#F43F5E;
+  --card:rgba(10,14,45,.75); --panel:rgba(5,8,25,.85); --icon:#1B2150;
+}
+*{box-sizing:border-box;margin:0}
+body{
+  font-family:"Plus Jakarta Sans",Inter,sans-serif;color:#fff;min-height:100vh;padding:24px;
+  background:
+    radial-gradient(circle at 0% 100%,rgba(59,79,224,.3),transparent 40%),
+    radial-gradient(circle at 100% 100%,rgba(59,79,224,.3),transparent 40%),
+    linear-gradient(160deg,#0B1030 0%,#1A1F6B 55%,#2B3AAE 100%) fixed;
+}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:20px;max-width:1500px;margin:auto}
+.card{background:var(--card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.05);
+  border-radius:24px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:box-shadow .3s;position:relative;overflow:hidden}
+.card:hover{box-shadow:0 0 30px rgba(0,117,255,.25)}
+.panel{background:var(--panel);border-radius:20px;padding:16px 20px}
+h2{font-size:18px;font-weight:700;letter-spacing:-.02em}
+.sub{font-size:14px;color:var(--muted);margin-top:4px}
+.pos{color:var(--green);font-weight:700}
+.big{font-weight:800}
+.c-hero{grid-column:span 5;min-height:300px;display:flex;flex-direction:column;justify-content:space-between;
+  background:
+    radial-gradient(ellipse 50% 45% at 72% 38%,rgba(120,150,255,.85),rgba(40,70,230,.5) 45%,transparent 70%),
+    radial-gradient(ellipse 30% 40% at 60% 70%,rgba(34,211,238,.35),transparent 70%),
+    linear-gradient(135deg,#0a1050,#1530c8)}
+.c-hero .hi{font-size:14px;color:#cbd5e1}
+.c-hero .name{font-size:32px;font-weight:800;margin:4px 0 20px}
+.c-hero button{background:none;border:0;color:#fff;font:600 14px inherit;font-family:inherit;cursor:pointer;text-align:left}
+.c-gauge{grid-column:span 3}
+.c-track{grid-column:span 4;display:grid;grid-template-columns:1fr 1fr;gap:12px;grid-template-areas:"t t" "a r" "b r"}
+.c-track header{grid-area:t}
+.ring{position:relative;display:grid;place-items:center;grid-row:2/4;grid-column:2}
+.ring svg,.gauge svg{width:100%;max-width:190px}
+.ring .mid{position:absolute;text-align:center}
+.ring .mid b{display:block;font-size:44px;font-weight:800;line-height:1}
+.ring .mid small{font-size:12px;color:var(--muted)}
+.gauge{position:relative;display:grid;place-items:center;margin:8px 0}
+.gauge .ico{position:absolute;width:48px;height:48px;border-radius:50%;background:var(--blue);display:grid;place-items:center;font-size:22px}
+.pill{background:var(--panel);border-radius:20px;padding:12px 18px;text-align:center;margin-top:-24px;position:relative;
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:11px;color:var(--muted)}
+.pill b{font-size:32px;color:#fff;font-weight:800;display:block}
+.pill span:last-child{text-align:right}
+.c-chart{grid-column:span 7}
+.c-chart canvas{max-height:290px;margin-top:12px}
+.c-kpi{grid-column:span 5}
+.bars{background:var(--panel);border-radius:20px;padding:12px;height:170px;margin-bottom:16px}
+.ctrls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.ctrl{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ctrl .l{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px}
+.led{width:14px;height:14px;border-radius:50%;background:#334155;transition:.3s;flex:none}
+.led.on{background:#22c55e;box-shadow:0 0 12px 3px rgba(34,197,94,.7)}
+.sw{position:relative;width:52px;height:28px;flex:none}
+.sw input{opacity:0;width:100%;height:100%;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
+.sw i{position:absolute;inset:0;background:rgba(255,255,255,.12);border-radius:28px;transition:.3s}
+.sw i::after{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.3s}
+.sw input:checked+i{background:var(--blue)}
+.sw input:checked+i::after{transform:translateX(24px)}
+.sw input:focus-visible+i{outline:2px solid var(--cyan);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px}
+.kpi .t{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:600}
+.kpi .t s{width:26px;height:26px;border-radius:8px;background:var(--blue);display:grid;place-items:center;text-decoration:none;font-size:13px}
+.kpi .v{font-size:22px;font-weight:800;margin:10px 0 8px}
+.tr{height:4px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden}
+.tr div{height:100%;background:var(--blue);width:0;transition:width .6s}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#f59e0b;margin-right:6px}
+.dot.ok{background:var(--green)} .dot.bad{background:var(--red)}
+.menu{position:absolute;top:18px;right:18px;width:38px;height:38px;border-radius:12px;background:var(--icon);display:grid;place-items:center;color:var(--blue)}
+.inp{width:100%;min-width:0;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.2);color:#fff;font:600 14px inherit;font-family:inherit;padding:4px 0;outline:0}
+.inp:focus{border-color:var(--cyan)}
+.btn{background:var(--blue);border:0;border-radius:10px;color:#fff;font:700 13px inherit;font-family:inherit;padding:6px 14px;cursor:pointer}
+.err{font-size:12px;color:#fca5a5;margin-top:8px;min-height:16px}
+@media(max-width:1100px){.c-hero,.c-gauge,.c-track,.c-chart,.c-kpi{grid-column:span 12}}
+@media(max-width:560px){body{padding:12px}.kpis,.ctrls{grid-template-columns:1fr 1fr}.c-track{grid-template-areas:"t t" "a a" "b b" "r r"}.ring{grid-row:auto;grid-column:1/3}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="grid">
+
+  <!-- Hero -->
+  <section class="card c-hero">
+    <div>
+      <div class="hi">ยินดีต้อนรับกลับมา</div>
+      <div class="name">IoT Control</div>
+      <div class="hi">ควบคุมไฟและดูอุณหภูมิ ความชื้น<br>ผ่าน Blynk แบบเรียลไทม์</div>
+    </div>
+    <button id="refreshBtn">รีเฟรชข้อมูลตอนนี้ →</button>
+  </section>
+
+  <!-- Gauge: connection health -->
+  <section class="card c-gauge">
+    <h2>สุขภาพระบบ</h2><div class="sub">จากการเชื่อมต่อ Blynk ล่าสุด</div>
+    <div class="gauge">
+      <svg viewBox="0 0 200 200"><defs><linearGradient id="gb" x1="0" x2="1"><stop offset="0" stop-color="#0075FF"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs>
+        <circle cx="100" cy="100" r="80" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12" stroke-linecap="round" stroke-dasharray="377 503" transform="rotate(135 100 100)"/>
+        <circle id="gArc" cx="100" cy="100" r="80" fill="none" stroke="url(#gb)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 503" transform="rotate(135 100 100)" style="transition:stroke-dasharray .6s"/></svg>
+      <div class="ico" id="gIco">📡</div>
+    </div>
+    <div class="pill"><span>0%</span><div><b id="gVal">0%</b>อัตราตอบสนอง</div><span>100%</span></div>
+  </section>
+
+  <!-- Device tracking -->
+  <section class="card c-track">
+    <header><h2>ติดตามอุปกรณ์</h2><div class="sub"><span class="dot" id="stDot"></span><span id="stTxt">กำลังเชื่อมต่อ...</span></div></header>
+    <div class="menu">•••</div>
+    <div class="panel" style="grid-area:a"><div class="sub" style="margin:0 0 6px">ไฟที่เปิดอยู่</div><div class="big" style="font-size:20px"><span id="onCnt">0</span> / 2 ดวง</div></div>
+    <div class="panel" style="grid-area:b"><div class="sub" style="margin:0 0 6px">อัปเดตล่าสุด</div><div class="big" style="font-size:20px" id="lastUp">--:--:--</div></div>
+    <div class="ring" style="grid-area:r">
+      <svg viewBox="0 0 200 200"><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#01B574"/><stop offset="1" stop-color="#00C98D"/></linearGradient></defs>
+        <circle cx="100" cy="100" r="80" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="12" stroke-linecap="round" stroke-dasharray="377 503" transform="rotate(135 100 100)"/>
+        <circle id="rArc" cx="100" cy="100" r="80" fill="none" stroke="url(#gg)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 503" transform="rotate(135 100 100)" style="transition:stroke-dasharray .6s"/></svg>
+      <div class="mid"><small>ความสบาย</small><b id="rVal">-</b><small>คะแนนรวม</small></div>
+    </div>
+  </section>
+
+  <!-- Line chart -->
+  <section class="card c-chart">
+    <h2>ภาพรวมเซนเซอร์</h2>
+    <div class="sub"><span class="pos" id="trend">รอข้อมูล</span> อุณหภูมิ (°C) และความชื้น (%)</div>
+    <canvas id="lineChart"></canvas>
+  </section>
+
+  <!-- Controls + KPI -->
+  <section class="card c-kpi">
+    <div class="bars"><canvas id="barChart"></canvas></div>
+    <h2>ควบคุมอุปกรณ์</h2>
+    <div class="sub">สถานะ 0 = ปิด, 1 = เปิด</div>
+    <div class="ctrls">
+      <div class="panel ctrl"><div class="l"><span class="led" id="led1"></span>LED 1</div>
+        <label class="sw"><input type="checkbox" id="sw1" aria-label="สลับ LED 1"><i></i></label></div>
+      <div class="panel ctrl"><div class="l"><span class="led" id="led2"></span>LED 2</div>
+        <label class="sw"><input type="checkbox" id="sw2" aria-label="สลับ LED 2"><i></i></label></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="t"><s>🌡</s>อุณหภูมิ</div><div class="v" id="kTemp">--</div><div class="tr"><div id="pTemp"></div></div></div>
+      <div class="kpi"><div class="t"><s>💧</s>ความชื้น</div><div class="v" id="kHum">--</div><div class="tr"><div id="pHum"></div></div></div>
+      <div class="kpi"><div class="t"><s>💡</s>LED 1</div><div class="v" id="kL1">--</div><div class="tr"><div id="pL1"></div></div></div>
+      <div class="kpi"><div class="t"><s>💡</s>LED 2</div><div class="v" id="kL2">--</div><div class="tr"><div id="pL2"></div></div></div>
+    </div>
+    <div class="err" id="err"></div>
+  </section>
+</div>
+
+<script>
+/* ===== CONFIG : แก้ค่าตรงนี้ ===== */
+const CONFIG = {
+  base: "https://sgp1.blynk.cloud/external/api",
+  token: "ZTfaj5J2rKLp16XqoIA0AXTJ-ONXoCc6",
+  pins: { led1: "V0", led2: "V1", temp: "V2", hum: "V3" },  // temp/hum ตอนนี้สุ่มค่าในหน้าเว็บ ไม่ได้อ่านจาก Blynk
+  pollMs: 2000,
+  maxPoints: 30
+};
+/* ================================== */
+
+const $ = id => document.getElementById(id);
+const P = CONFIG.pins, state = {led1:0, led2:0}, lock = {led1:0, led2:0};
+const hist = {t:[], temp:[], hum:[]}, results = [];
+
+// ---- Blynk API (เปลี่ยนส่วนนี้ถ้าจะใช้ MQTT/WebSocket) ----
+async function readAll(){
+  // อ่านทีละ pin (คืนค่าเป็นข้อความธรรมดา) เพื่อให้ pin ที่มีปัญหาไม่ล้มทั้งชุด
+  const out = {}, errs = [];
+  await Promise.all([P.led1, P.led2].map(async pin => {
+    try{
+      const r = await fetch(`${CONFIG.base}/get?token=${CONFIG.token}&${pin}`);
+      const txt = (await r.text()).trim();
+      if(!r.ok) throw new Error(txt || "HTTP " + r.status);
+      out[pin] = txt.replace(/^\[\s*"?|"?\s*\]$/g, "");   // กันกรณีได้ ["28.5"]
+    }catch(e){ errs.push(pin + ": " + e.message); }
+  }));
+  if(!Object.keys(out).length) throw new Error(errs.join(", "));
+  out._errs = errs;
+  return out;                // { V0:"1", V1:"28.5", ... }
+}
+async function writePin(pin, v){
+  const r = await fetch(`${CONFIG.base}/update?token=${CONFIG.token}&${pin}=${v}`);
+  if(!r.ok) throw new Error("HTTP " + r.status);
+}
+
+// ---- Charts ----
+Chart.defaults.color = "#E2E8F0"; Chart.defaults.font.family = "Plus Jakarta Sans";
+const ctx = $("lineChart").getContext("2d");
+const grad = (c1,c2) => { const g = ctx.createLinearGradient(0,0,0,280); g.addColorStop(0,c1); g.addColorStop(1,c2); return g; };
+const lineChart = new Chart(ctx, {
+  type:"line",
+  data:{ labels:hist.t, datasets:[
+    {label:"อุณหภูมิ", data:hist.temp, borderColor:"#22D3EE", backgroundColor:grad("rgba(34,211,238,.45)","rgba(34,211,238,0)"), fill:true, tension:.4, pointRadius:0, borderWidth:3},
+    {label:"ความชื้น", data:hist.hum, borderColor:"#0075FF", backgroundColor:grad("rgba(0,117,255,.4)","rgba(0,117,255,0)"), fill:true, tension:.4, pointRadius:0, borderWidth:3}
+  ]},
+  options:{ responsive:true, animation:{duration:500}, interaction:{mode:"index",intersect:false},
+    plugins:{legend:{labels:{boxWidth:10,usePointStyle:true}}},
+    scales:{ x:{grid:{display:false},ticks:{maxTicksLimit:8,font:{size:11}}},
+             y:{grid:{color:"rgba(255,255,255,.12)",borderDash:[4,4]},border:{display:false},ticks:{font:{size:11}}} } }
+});
+const barChart = new Chart($("barChart"), {
+  type:"bar",
+  data:{ labels:hist.t, datasets:[{data:hist.temp, backgroundColor:"#E5E7EB", borderRadius:10, barThickness:8}]},
+  options:{ responsive:true, maintainAspectRatio:false, animation:{duration:500}, plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+" °C"}}},
+    scales:{ x:{display:false}, y:{beginAtZero:true,grid:{display:false},border:{display:false},ticks:{font:{size:11}}} } }
+});
+
+// ---- UI helpers ----
+function setArc(el, pct){ el.setAttribute("stroke-dasharray", `${Math.max(0,Math.min(1,pct))*377} 503`); }
+function renderLed(k, n){
+  $(k).classList.toggle("on", n==1);
+  $("sw"+k.slice(3)).checked = n==1;
+  $("kL"+k.slice(3)).textContent = n==1 ? "เปิด (1)" : "ปิด (0)";
+  $("pL"+k.slice(3)).style.width = n==1 ? "100%" : "0%";
+  $("onCnt").textContent = state.led1 + state.led2;
+}
+function setStatus(ok){
+  results.push(ok?1:0); if(results.length>20) results.shift();
+  const pct = results.reduce((a,b)=>a+b,0)/results.length;
+  setArc($("gArc"), pct); $("gVal").textContent = Math.round(pct*100)+"%";
+  $("stDot").className = "dot " + (ok?"ok":"bad");
+  $("stTxt").textContent = ok ? "ออนไลน์" : "ออฟไลน์";
+  $("gIco").textContent = ok ? "📡" : "⚠️";
+}
+function comfort(t,h){ // คะแนน 0-10 : ใกล้ 25°C และ 50% = ดี
+  return Math.max(0, 10 - Math.abs(t-25)*0.4 - Math.abs(h-50)*0.05);
+}
+
+// ---- เซนเซอร์สุ่มค่า (เปลี่ยนเป็นอ่านจาก Blynk ได้ที่นี่) ----
+let simT = 27, simH = 60;
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+function tickSensors(){
+  simT = clamp(simT + (Math.random()-.5)*1.6, 20, 40);
+  simH = clamp(simH + (Math.random()-.5)*4, 30, 90);
+  const t = +simT.toFixed(1), h = +simH.toFixed(1);
+  $("kTemp").textContent = t.toFixed(1)+" °C"; $("kHum").textContent = h.toFixed(1)+" %";
+  $("pTemp").style.width = Math.min(100,t/50*100)+"%"; $("pHum").style.width = Math.min(100,h)+"%";
+  const c = comfort(t,h); $("rVal").textContent = c.toFixed(1); setArc($("rArc"), c/10);
+  if(hist.temp.length){
+    const diff = t - hist.temp[hist.temp.length-1];
+    $("trend").textContent = (diff>=0?"+":"") + diff.toFixed(1) + " °C";
+  }
+  hist.t.push(new Date().toLocaleTimeString("th-TH",{hour12:false})); hist.temp.push(t); hist.hum.push(h);
+  if(hist.t.length>CONFIG.maxPoints){ hist.t.shift(); hist.temp.shift(); hist.hum.shift(); }
+  lineChart.update(); barChart.update();
+}
+
+// ---- Poll LED จาก Blynk ----
+async function poll(){
+  try{
+    const d = await readAll(), now = Date.now();
+    for(const k of ["led1","led2"]){
+      if(now > lock[k]){ state[k] = Number(d[P[k]])==1 ? 1 : 0; renderLed(k, state[k]); }
+    }
+    $("lastUp").textContent = new Date().toLocaleTimeString("th-TH",{hour12:false});
+    $("err").textContent = d._errs.join(" | "); setStatus(true);
+  }catch(e){
+    setStatus(false);
+    $("err").textContent = "เชื่อมต่อ Blynk ไม่ได้: " + e.message + " (ตรวจสอบ token / อินเทอร์เน็ต / ว่าอุปกรณ์ออนไลน์)";
+  }
+}
+
+// ---- Toggle ----
+["1","2"].forEach(n=>{
+  const k = "led"+n;
+  $("sw"+n).addEventListener("change", async e=>{
+    const v = e.target.checked ? 1 : 0;
+    state[k] = v; lock[k] = Date.now()+2500; renderLed(k, v);   // อัปเดตหน้าจอทันที
+    try{ await writePin(P[k], v); }
+    catch(err){ $("err").textContent = "ส่งคำสั่งไม่สำเร็จ: " + err.message; lock[k]=0; poll(); }
+  });
+});
+$("refreshBtn").addEventListener("click", poll);
+
+poll(); setInterval(poll, CONFIG.pollMs);
+tickSensors(); setInterval(tickSensors, CONFIG.pollMs);
+</script>
+</body>
+</html>
